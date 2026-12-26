@@ -3,17 +3,17 @@
 use crate::state::{Field, State, What};
 use crate::ui::{draw_sprite, Ctx, Drawn, Out, Spot, Sprite, Ui};
 use crate::views;
-use smooth_compose::glass::{fade, go, scale, zoom};
-use smooth_compose::parts::{glide, soft_edges, Caret, Frame, Lens, Marquee, Wave};
-use smooth_compose::play;
-use smooth_compose::{Gfx, Glass, GlassStyle, Layer, Shape};
-use smooth_core::color::Color;
-use smooth_core::config::Edge;
-use smooth_core::{rect, Rect};
-use smooth_motion::{Motion, Spring};
 use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
+use whattttttt_compose::glass::{fade, go, scale, zoom};
+use whattttttt_compose::parts::{glide, soft_edges, Caret, Frame, Lens, Marquee, Wave};
+use whattttttt_compose::play;
+use whattttttt_compose::{Gfx, Glass, GlassStyle, Layer, Shape};
+use whattttttt_core::color::Color;
+use whattttttt_core::config::Edge;
+use whattttttt_core::{rect, Rect};
+use whattttttt_motion::{Motion, Spring};
 use windows::core::*;
 use windows::UI::Composition::*;
 use windows_numerics::{Vector2, Vector3};
@@ -79,7 +79,7 @@ impl Body {
         let hover = Frame::new(cx.gfx, (a.w, total * k), 0.0, cx.st.pal.glow)?;
         scroller.Children()?.InsertAtTop(&hover.visual)?;
         let thumb = c.CreateSpriteVisual()?;
-        thumb.SetBrush(&c.CreateColorBrushWithColor(smooth_compose::glass::ui_color(cx.st.pal.faint))?)?;
+        thumb.SetBrush(&c.CreateColorBrushWithColor(whattttttt_compose::glass::ui_color(cx.st.pal.faint))?)?;
         thumb.SetOpacity(0.0)?;
         clip.Children()?.InsertAtTop(&thumb)?;
         host.Children()?.InsertAtTop(&clip)?;
@@ -196,7 +196,7 @@ impl Body {
         for (t, v) in [(0.1, 1.0), (0.6, 1.0), (1.0, 0.0)] {
             a.InsertKeyFrame(t, v)?;
         }
-        a.SetDuration(smooth_compose::glass::span(Duration::from_millis(900)))?;
+        a.SetDuration(whattttttt_compose::glass::span(Duration::from_millis(900)))?;
         self.thumb.StartAnimation(h!("Opacity"), &a)
     }
     /// Begin where the page before this one had got to.

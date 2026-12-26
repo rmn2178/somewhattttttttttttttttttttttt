@@ -3,13 +3,13 @@ use super::bar::{limit, utc};
 use super::welcome::mark;
 use crate::state::*;
 use crate::ui::*;
-use smooth_core::config::*;
-use smooth_core::date::minutes;
-use smooth_core::i18n::{plural, tr};
-use smooth_core::release::Version;
-use smooth_core::usage::seats;
-use smooth_core::{rect, Rect};
 use std::rc::Rc;
+use whattttttt_core::config::*;
+use whattttttt_core::date::minutes;
+use whattttttt_core::i18n::{plural, tr};
+use whattttttt_core::release::Version;
+use whattttttt_core::usage::seats;
+use whattttttt_core::{rect, Rect};
 
 pub const W: f32 = 880.0;
 pub const H: f32 = 620.0;
@@ -41,7 +41,7 @@ pub fn draw(ui: &mut Ui, p: Page) {
     top.cut_left(8.0);
     mark(ui, top.cut_left(22.0).center(20.0, 20.0));
     top.cut_left(10.0);
-    ui.text(smooth_core::APP, top, 15.0, 600, c.text);
+    ui.text(whattttttt_core::APP, top, 15.0, 600, c.text);
     nav.cut_top(6.0);
     for x in Page::ALL {
         let r = nav.cut_top(40.0).inset(0.0, 1.5);
@@ -376,7 +376,7 @@ fn rows(l: &mut List, p: Page) {
             }
             l.toggle("Codex", tr("Reads what it writes down on this PC"), cfg.ai.codex, |c| c.ai.codex ^= true);
             for (i, s) in cfg.ai.sources.iter().enumerate() {
-                let name = if s.starts_with("https://") { short_url(s) } else { smooth_platform::util::file_stem(s) };
+                let name = if s.starts_with("https://") { short_url(s) } else { whattttttt_platform::util::file_stem(s) };
                 let sub = match st.found.own.get(i) {
                     Some(0) => tr("No limits in there").to_string(),
                     Some(n) => plural(*n as u64, "account with limits", "accounts with limits", ["konto z limitami", "konta z limitami", "kont z limitami"]),
@@ -449,16 +449,16 @@ fn rows(l: &mut List, p: Page) {
             l.toggle(tr("Remember what I copy"), tr("Passwords from password managers are always skipped"), cfg.feeds.clipboard, |c| c.feeds.clipboard ^= true);
             l.section(tr("What goes online"));
             l.note(tr("GitHub is asked for new versions, unless you switch that off. The rest only if you switch it on: weather (Open-Meteo), calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser."));
-            l.button(tr("Your data"), "", tr("Open folder"), Act::Url(smooth_platform::util::data_dir().to_string_lossy().into_owned()));
+            l.button(tr("Your data"), "", tr("Open folder"), Act::Url(whattttttt_platform::util::data_dir().to_string_lossy().into_owned()));
         }
         Page::About => {
-            l.section(smooth_core::APP);
+            l.section(whattttttt_core::APP);
             let u = &st.update;
             let title = format!("{} {}", tr("Version"), Version::own());
             let last = || u.looked.map_or(String::new(), |t| format!("{} {}", tr("looked at"), st.clock(minutes(t))));
             match (&u.stage, u.newer()) {
                 (Stage::Fetching(_) | Stage::Ready, _) => drop(l.row(&title, tr("Fetching the new version"), 0.0)),
-                (_, Some(r)) => l.button(&title, &tr("Smooth {} is here").replace("{}", &r.version.to_string()), tr("See what is new"), Act::Open(What::Update)),
+                (_, Some(r)) => l.button(&title, &tr("whattttttt {} is here").replace("{}", &r.version.to_string()), tr("See what is new"), Act::Open(What::Update)),
                 (Stage::Looking, _) => drop(l.row(&title, tr("Looking for a new version…"), 0.0)),
                 (Stage::Failed(e), _) => l.button(&title, e, tr("Look again"), Act::LookForUpdate),
                 (Stage::Rest, None) if u.looked.is_some() => l.button(&title, &format!("{} · {}", tr("This is the newest version"), last()), tr("Look again"), Act::LookForUpdate),
@@ -492,14 +492,14 @@ fn themes(l: &mut List) {
         let (col, row) = (i % COLS, i / COLS);
         let r = rect(area.x + col as f32 * (w + GAP), area.y + row as f32 * (CARD_H + GAP), w, CARD_H);
         let active = preset == cur;
-        let preview = smooth_core::color::Palette::with_style(dark, preset.accent().unwrap_or(st.accent), 0.62, liquid, preset.glass_hue(), preset.sheen());
+        let preview = whattttttt_core::color::Palette::with_style(dark, preset.accent().unwrap_or(st.accent), 0.62, liquid, preset.glass_hue(), preset.sheen());
         l.ui.p.fill(r, 12.0, preview.solid);
         l.ui.p.fill_gradient(r, 12.0, &[(0.0, preview.tint.0), (1.0, preview.tint.1)], false);
         if preview.liquid && preview.sheen.a > 0.0 {
             l.ui.p.fill_gradient(r, 12.0, &[(0.0, preview.sheen), (0.38, preview.sheen.alpha(0.0))], false);
         }
         l.ui.p.circle(r.cx(), r.y + 23.0, 10.0, preview.accent);
-        l.ui.p.circle(r.cx() - 3.0, r.y + 20.0, 3.0, smooth_core::color::Color::WHITE.alpha(0.45));
+        l.ui.p.circle(r.cx() - 3.0, r.y + 20.0, 3.0, whattttttt_core::color::Color::WHITE.alpha(0.45));
         l.ui.center(tr(preset.name()), rect(r.x + 4.0, r.y + 39.0, r.w - 8.0, 22.0), 11.5, if active { 600 } else { 400 }, preview.text);
         if active {
             l.ui.p.stroke(r, 12.0, 2.0, l.ui.c.accent);
@@ -525,11 +525,11 @@ fn accent(l: &mut List) {
             "windows" => "W",
             _ => "",
         };
-        let own = st.look.accent.filter(|_| *hex == "windows").map(|c| smooth_core::color::readable(smooth_core::color::rgb(c)));
-        let col = own.or(smooth_core::color::Color::parse(hex)).unwrap_or(st.accent);
+        let own = st.look.accent.filter(|_| *hex == "windows").map(|c| whattttttt_core::color::readable(whattttttt_core::color::rgb(c)));
+        let col = own.or(whattttttt_core::color::Color::parse(hex)).unwrap_or(st.accent);
         l.ui.p.circle(r.cx(), r.cy(), 10.0, col);
         if !letter.is_empty() {
-            l.ui.center(letter, r, 11.0, 600, smooth_core::color::rgb(0x101014));
+            l.ui.center(letter, r, 11.0, 600, whattttttt_core::color::rgb(0x101014));
         }
         if *hex == cur {
             l.ui.p.ring(r.cx(), r.cy(), 12.6, 1.8, 1.0, c.text, c.text);

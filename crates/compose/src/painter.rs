@@ -1,11 +1,11 @@
 //! A small vocabulary for drawing interface: rounded boxes, text, icons, rings, charts.
 //! All coordinates are device-independent pixels.
 use crate::gfx::Gfx;
-use smooth_shapes::color::Color;
-use smooth_shapes::{rect, Rect};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
+use whattttttt_shapes::color::Color;
+use whattttttt_shapes::{rect, Rect};
 use windows::core::*;
 use windows::Win32::Graphics::Direct2D::Common::*;
 use windows::Win32::Graphics::Direct2D::*;

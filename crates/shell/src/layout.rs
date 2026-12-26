@@ -2,11 +2,11 @@
 use crate::state::State;
 use crate::ui::Ctx;
 use crate::views::bar;
-use smooth_compose::painter::Shared;
-use smooth_core::config::{Edge, Island};
-use smooth_core::layout::{fit_apps, grow, row, Item, Placed};
-use smooth_core::{rect, Rect};
 use std::cmp::Ordering;
+use whattttttt_compose::painter::Shared;
+use whattttttt_core::config::{Edge, Island};
+use whattttttt_core::layout::{fit_apps, grow, row, Item, Placed};
+use whattttttt_core::{rect, Rect};
 
 pub const GAP: f32 = 8.0;
 pub const DOCK_PAD: f32 = 4.0;
@@ -107,9 +107,9 @@ pub fn middle(ctx: Ctx, s: (f32, f32)) -> Rect {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use smooth_compose::Gfx;
+    use whattttttt_compose::Gfx;
     fn screen(w: f32, h: f32) -> (Ctx, State) {
-        let look = smooth_platform::util::SystemLook { dark: true, transparency: true, animations: true, h24: true, polish: false, accent: None };
+        let look = whattttttt_platform::util::SystemLook { dark: true, transparency: true, animations: true, h24: true, polish: false, accent: None };
         (Ctx { apps: 0, monitor: 0, w, h }, State::new(Default::default(), look))
     }
     fn shared() -> Shared {
@@ -122,9 +122,9 @@ mod tests {
         let original = islands(&st, &sh, &mut ctx, None);
         st.cfg.bar.toggle_tray_pin("app:chat:1");
         assert_eq!(islands(&st, &sh, &mut ctx, None), original);
-        let mut icon = smooth_platform::tray::Icon::default();
+        let mut icon = whattttttt_platform::tray::Icon::default();
         icon.pin_key = "app:chat:1".into();
-        icon.image = Some(smooth_platform::image::Pixels { w: 1, h: 1, bgra: vec![255; 4] }.into());
+        icon.image = Some(whattttttt_platform::image::Pixels { w: 1, h: 1, bgra: vec![255; 4] }.into());
         st.tray.push(icon);
         let shown = islands(&st, &sh, &mut ctx, None);
         assert!(shown.iter().any(|(i, r)| *i == Island::Tray && r.w > 0.0));

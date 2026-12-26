@@ -2,13 +2,13 @@
 use super::bar::*;
 use crate::state::*;
 use crate::ui::*;
-use smooth_core::config::{Count, Island, Seat};
-use smooth_core::date::{span, Date, DAY};
-use smooth_core::i18n::{capital, plural, tr, weekday, weekday_short};
-use smooth_core::usage::{seats, Plan, Window};
-use smooth_core::{rect, Rect};
-use smooth_platform::media::{Button, Cmd, Player};
-use smooth_platform::wins::Win;
+use whattttttt_core::config::{Count, Island, Seat};
+use whattttttt_core::date::{span, Date, DAY};
+use whattttttt_core::i18n::{capital, plural, tr, weekday, weekday_short};
+use whattttttt_core::usage::{seats, Plan, Window};
+use whattttttt_core::{rect, Rect};
+use whattttttt_platform::media::{Button, Cmd, Player};
+use whattttttt_platform::wins::Win;
 
 const PAD: f32 = 18.0;
 const TOP: usize = 6;
@@ -178,7 +178,7 @@ fn big(ui: &mut Ui, a: &mut Rect, v: f32, what: &str) {
 fn share(v: f32) -> String {
     let p = v * 100.0;
     let s = if p < 9.95 { format!("{p:.1}%") } else { format!("{p:.0}%") };
-    if smooth_core::i18n::polish() {
+    if whattttttt_core::i18n::polish() {
         s.replace('.', ",")
     } else {
         s
@@ -202,7 +202,7 @@ fn weather(ui: &mut Ui, mut a: Rect) {
     let Some(w) = &st.weather else { return };
     let town = st.cfg.weather.town.as_ref().map_or("", |t| t.name.as_str());
     let mut h = a.cut_top(64.0);
-    ui.p.text(sky_glyph(w.sky, w.day), h.cut_left(60.0), Ui::style(42.0, 400, c.text, smooth_compose::Align::Left));
+    ui.p.text(sky_glyph(w.sky, w.day), h.cut_left(60.0), Ui::style(42.0, 400, c.text, whattttttt_compose::Align::Left));
     h.cut_left(8.0);
     ui.text(&degrees(st, w.temp), h.cut_left(84.0), 38.0, 600, c.text);
     ui.right(town, rect(h.x, h.y + 10.0, h.w, 22.0), 15.0, 600, c.text);
@@ -219,7 +219,7 @@ fn weather(ui: &mut Ui, mut a: Rect) {
     ui.card(hours);
     for (r, (h, t, s, rain)) in hours.inset(8.0, 8.0).columns(7, 0.0).into_iter().zip(w.hours.iter().step_by(2)) {
         ui.center(&st.clock(*h as i64 * 60), rect(r.x, r.y, r.w, 16.0), 10.8, 400, c.faint);
-        ui.p.text(sky_glyph(*s, (6..21).contains(h)), rect(r.x, r.y + 18.0, r.w, 24.0), Ui::style(17.0, 400, c.text, smooth_compose::Align::Center));
+        ui.p.text(sky_glyph(*s, (6..21).contains(h)), rect(r.x, r.y + 18.0, r.w, 24.0), Ui::style(17.0, 400, c.text, whattttttt_compose::Align::Center));
         ui.center(&degrees(st, *t), rect(r.x, r.y + 43.0, r.w, 18.0), 13.0, 600, c.text);
         ui.center(&if *rain >= 10.0 { format!("{rain:.0}%") } else { String::new() }, rect(r.x, r.y + 61.0, r.w, 14.0), 10.5, 400, c.accent);
     }
@@ -229,7 +229,7 @@ fn weather(ui: &mut Ui, mut a: Rect) {
         let mut r = a.cut_top(27.0);
         let name = if n == 0 { tr("Today").to_string() } else { capital(weekday(d.weekday())) };
         ui.text(&name, r.cut_left(108.0), 13.0, 400, c.text);
-        ui.p.text(sky_glyph(*s, true), r.cut_left(34.0), Ui::style(15.0, 400, c.text, smooth_compose::Align::Center));
+        ui.p.text(sky_glyph(*s, true), r.cut_left(34.0), Ui::style(15.0, 400, c.text, whattttttt_compose::Align::Center));
         ui.right(&degrees(st, *l), r.cut_left(38.0), 12.5, 400, c.dim);
         ui.right(&degrees(st, *h), r.cut_right(36.0), 12.5, 600, c.text);
         let b = rect(r.x + 10.0, r.cy() - 2.5, r.w - 14.0, 5.0);
@@ -238,8 +238,8 @@ fn weather(ui: &mut Ui, mut a: Rect) {
         ui.p.fill_gradient(rect(b.x + b.w * (l - lo) / k, b.y, (b.w * (h - l) / k).max(5.0), 5.0), 2.5, &[(0.0, c.accent), (1.0, c.warn)], true);
     }
 }
-fn sky_name(s: smooth_core::feeds::Sky) -> &'static str {
-    use smooth_core::feeds::Sky::*;
+fn sky_name(s: whattttttt_core::feeds::Sky) -> &'static str {
+    use whattttttt_core::feeds::Sky::*;
     match s {
         Clear => tr("Clear"),
         Partly => tr("Partly cloudy"),
@@ -416,7 +416,7 @@ fn screen(ui: &mut Ui, mut a: Rect) {
     let name = match st.screen_day {
         0 => tr("Today").to_string(),
         -1 => tr("Yesterday").to_string(),
-        _ => smooth_core::i18n::long_date(day),
+        _ => whattttttt_core::i18n::long_date(day),
     };
     ui.text(tr("Screen time"), h, 15.0, 600, c.text);
     let mut t = a.cut_top(60.0);
@@ -465,7 +465,7 @@ fn preview_player<'a>(st: &'a State, id: &str) -> Option<&'a Player> {
         return None;
     }
     let windows = st.wins.iter().filter_map(|w| Some((st.owner.get(&w.hwnd)?.as_str(), w.aumid.as_str(), w.exe.as_str())));
-    let mut matches = st.players.iter().filter(|p| smooth_core::tasks::media_owner(&p.app, windows.clone()) == Some(id));
+    let mut matches = st.players.iter().filter(|p| whattttttt_core::tasks::media_owner(&p.app, windows.clone()) == Some(id));
     let p = matches.next()?;
     (matches.next().is_none() && (p.can_prev || p.can_play_pause || p.can_next)).then_some(p)
 }
@@ -544,7 +544,7 @@ pub fn body(ui: &mut Ui, w: &What) {
                 Some(b) => ui.p.image(&b, r, 12.0, 1.0),
                 None => ui.p.fill(r, 12.0, ui.c.card),
             }
-            let name = smooth_platform::util::file_stem(p);
+            let name = whattttttt_platform::util::file_stem(p);
             ui.spot(r, &name, 12.0, Act::Wallpaper(p.clone()));
         }
     }
@@ -555,7 +555,7 @@ mod tests {
     use super::*;
 
     fn example() -> State {
-        let mut st = State::new(Default::default(), smooth_platform::util::SystemLook { dark: true, transparency: true, animations: true, h24: true, polish: false, accent: None });
+        let mut st = State::new(Default::default(), whattttttt_platform::util::SystemLook { dark: true, transparency: true, animations: true, h24: true, polish: false, accent: None });
         st.owner.insert(1, "Player".into());
         st.wins.push(Win { hwnd: 1, title: "Other.exe".into(), aumid: "Player.Id".into(), exe: r"C:\Apps\Player.exe".into(), pid: 1, minimized: false, monitor: 1 });
         for (key, app) in [(1, "Other.exe"), (2, "player.EXE")] {

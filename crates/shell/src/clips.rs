@@ -10,16 +10,16 @@ use crate::take::{self, Load};
 use crate::ui::Ui;
 use crate::views::{clips, topic};
 use crate::win;
-use smooth_compose::Bitmap;
-use smooth_core::config::Island;
-use smooth_core::edit::TextBox;
-use smooth_core::i18n::tr;
-use smooth_core::rect;
-use smooth_core::stash::{is_shot, Picture, Sort, StashKind};
-use smooth_platform::image::Pixels;
-use smooth_platform::{apps, clipboard, keys, util, wins};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
+use whattttttt_compose::Bitmap;
+use whattttttt_core::config::Island;
+use whattttttt_core::edit::TextBox;
+use whattttttt_core::i18n::tr;
+use whattttttt_core::rect;
+use whattttttt_core::stash::{is_shot, Picture, Sort, StashKind};
+use whattttttt_platform::image::Pixels;
+use whattttttt_platform::{apps, clipboard, keys, util, wins};
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
 
 /// On its way to where the user was writing.
@@ -411,7 +411,7 @@ impl App {
                 None => {
                     let mut ui = Ui::new(p, st, crate::ui::Ctx { apps: 0, monitor, w, h });
                     let c = ui.c;
-                    ui.p.fill(a, 13.0, if c.dark { smooth_core::color::rgb(0x26262b) } else { smooth_core::color::rgb(0xf6f6f8) });
+                    ui.p.fill(a, 13.0, if c.dark { whattttttt_core::color::rgb(0x26262b) } else { whattttttt_core::color::rgb(0xf6f6f8) });
                     let mut r = a.inset(7.0, 7.0);
                     clips::tile(&ui, &item, r.cut_left(30.0), 9.0);
                     r.cut_left(9.0);

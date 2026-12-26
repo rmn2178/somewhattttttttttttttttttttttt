@@ -3,12 +3,12 @@
 use crate::gfx::{Gfx, Layer};
 use crate::glass::{fade, go, put, span, ui_color};
 use crate::painter::TextStyle;
-use smooth_motion::Spring;
-use smooth_shapes::color::Color;
-use smooth_shapes::{rect, Rect};
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
+use whattttttt_motion::Spring;
+use whattttttt_shapes::color::Color;
+use whattttttt_shapes::{rect, Rect};
 use windows::core::*;
 use windows::UI::Composition::*;
 use windows_numerics::{Vector2, Vector3};

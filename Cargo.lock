@@ -115,63 +115,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "smooth-compose"
-version = "0.5.0"
-dependencies = [
- "smooth-motion",
- "smooth-shapes",
- "windows",
- "windows-core",
- "windows-numerics",
-]
-
-[[package]]
-name = "smooth-core"
-version = "0.5.0"
-dependencies = [
- "serde",
- "serde_json",
- "smooth-shapes",
- "toml 0.9.12+spec-1.1.0",
-]
-
-[[package]]
-name = "smooth-motion"
-version = "0.5.0"
-
-[[package]]
-name = "smooth-platform"
-version = "0.5.0"
-dependencies = [
- "smooth-core",
- "windows",
- "windows-collections",
- "windows-core",
-]
-
-[[package]]
-name = "smooth-shapes"
-version = "0.5.0"
-dependencies = [
- "serde",
-]
-
-[[package]]
-name = "smooth-shell"
-version = "0.5.0"
-dependencies = [
- "serde_json",
- "smooth-compose",
- "smooth-core",
- "smooth-motion",
- "smooth-platform",
- "windows",
- "windows-core",
- "windows-numerics",
- "winresource",
-]
-
-[[package]]
 name = "syn"
 version = "2.0.119"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -267,6 +210,63 @@ name = "version_check"
 version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
+
+[[package]]
+name = "whattttttt-compose"
+version = "0.5.0"
+dependencies = [
+ "whattttttt-motion",
+ "whattttttt-shapes",
+ "windows",
+ "windows-core",
+ "windows-numerics",
+]
+
+[[package]]
+name = "whattttttt-core"
+version = "0.5.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "toml 0.9.12+spec-1.1.0",
+ "whattttttt-shapes",
+]
+
+[[package]]
+name = "whattttttt-motion"
+version = "0.5.0"
+
+[[package]]
+name = "whattttttt-platform"
+version = "0.5.0"
+dependencies = [
+ "whattttttt-core",
+ "windows",
+ "windows-collections",
+ "windows-core",
+]
+
+[[package]]
+name = "whattttttt-shapes"
+version = "0.5.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "whattttttt-shell"
+version = "0.5.0"
+dependencies = [
+ "serde_json",
+ "whattttttt-compose",
+ "whattttttt-core",
+ "whattttttt-motion",
+ "whattttttt-platform",
+ "windows",
+ "windows-core",
+ "windows-numerics",
+ "winresource",
+]
 
 [[package]]
 name = "windows"

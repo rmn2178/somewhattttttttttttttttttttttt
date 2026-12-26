@@ -29,11 +29,11 @@ jobs:
           cargo update --workspace
           echo "VERSION=$v" >> "$GITHUB_ENV"
       - run: cargo test --workspace --locked
-      - run: cargo build --release --locked -p smooth-shell
+      - run: cargo build --release --locked -p whattttttt-shell
       - name: It says what it should
-        run: test "$(target/release/smooth.exe --version | tr -d '\r')" = "Smooth $VERSION"
+        run: test "$(target/release/whattttttt.exe --version | tr -d '\r')" = "whattttttt $VERSION"
       # Running copies look for a file of this name, and compare it with the sum GitHub keeps.
       - name: Publish
         run: |
           { echo "## Changes"; echo; git log -1 --format='- %s'; } > notes.md
-          gh release create "v$VERSION" target/release/smooth.exe --target "$GITHUB_SHA" --title "Smooth $VERSION" --notes-file notes.md
+          gh release create "v$VERSION" target/release/whattttttt.exe --target "$GITHUB_SHA" --title "whattttttt $VERSION" --notes-file notes.md
