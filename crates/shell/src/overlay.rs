@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 use whattttttt_compose::parts::{Frame, Lens};
 use whattttttt_compose::play::{Away, Carrier, Held, Touch};
 use whattttttt_compose::{Backdrop, Bitmap, Gfx, Glass, GlassStyle, Layer, Shape, Thumbs};
-use whattttttt_core::config::{Edge, Island};
+use whattttttt_core::config::{Align, Edge, Island};
 use whattttttt_core::{rect, Rect};
 use whattttttt_motion::{Animated, Motion};
 use whattttttt_platform::taskbar::Strip;
@@ -194,6 +194,8 @@ pub struct Overlay {
     shot_flight: Option<ContainerVisual>,
     /// What is being dragged out of the stash.
     held: Option<Held>,
+    /// Where the settings last put the bar: when that changes, all of it slides there together.
+    put: Option<(Align, f32, f32, bool)>,
     region: Vec<(i32, i32, i32, i32, i32)>,
     pub side: Side,
     /// The pill is out without the others, so it takes the middle of the screen.
@@ -257,6 +259,7 @@ impl Overlay {
             fading_drags: vec![],
             shot_flight: None,
             held: None,
+            put: None,
             region: vec![],
             side: Side::Here,
             alone: false,
@@ -316,12 +319,12 @@ impl Overlay {
             self.strip = None;
             return;
         }
-        let height = (layout::STRIP * self.scale).round() as i32;
+        let height = (layout::strip(st) * self.scale).round() as i32;
         self.strip.get_or_insert_with(|| Strip::new(self.show, win::STRIP)).set(&self.m, st.cfg.bar.edge == Edge::Top, height);
     }
     /// The part of the monitor the bar needs, down to the edge: `left, top, right, bottom`.
     pub fn area(&self, st: &State) -> (i32, i32, i32, i32) {
-        let (m, h) = (&self.m, ((layout::STRIP + 4.0 - layout::MARGIN) * self.scale).round() as i32);
+        let (m, h) = (&self.m, ((layout::strip(st) - 4.0) * self.scale).round() as i32);
         match st.cfg.bar.edge {
             Edge::Bottom => (m.x, m.y + m.h - h, m.x + m.w, m.y + m.h),
             Edge::Top => (m.x, m.y, m.x + m.w, m.y + h),
@@ -343,7 +346,7 @@ impl Overlay {
             let old = self.surface(Slot::Bar(Island::Status)).filter(|s| s.what == What::Quick(Quick::Tray));
             if let (Some(old), Some((_, new))) = (old, places.iter().find(|p| p.0 == Island::Status)) {
                 let dx = old.rect.x - new.x;
-                let edge_pad = layout::MARGIN + if st.cfg.bar.continuous { layout::DOCK_PAD } else { 0.0 };
+                let edge_pad = layout::side(st);
                 places.retain_mut(|(i, r)| {
                     r.x += dx;
                     *i == Island::Status || (r.x >= edge_pad && r.right() <= self.ctx.w - edge_pad)
@@ -352,7 +355,7 @@ impl Overlay {
         }
         if self.alone {
             if let Some(p) = places.iter_mut().find(|p| p.0 == Island::Pill) {
-                p.1.x = ((self.ctx.w - p.1.w) / 2.0).round();
+                p.1.x = layout::alone(st, self.ctx, p.1.w);
             }
         }
         if let Some((i, x)) = shown.held {
@@ -367,6 +370,8 @@ impl Overlay {
         let first = self.bar.is_empty();
         let unseen = std::mem::take(&mut self.unseen);
         let use_dock = st.cfg.bar.continuous && !self.alone && grown.is_none();
+        let put = Some((st.cfg.bar.align, st.cfg.bar.margin, st.cfg.bar.gap, st.cfg.bar.continuous));
+        let slides = std::mem::replace(&mut self.put, put).is_some_and(|was| Some(was) != put);
         let dock_just_created = use_dock && self.dock.is_none();
 
         let resting_places: Vec<(Island, Rect)> = places.iter().copied().filter(|(i, _)| shown.held.is_none_or(|h| h.0 != *i)).collect();
@@ -400,6 +405,8 @@ impl Overlay {
                     }
                     let spring = if unseen || (was_hidden && first) {
                         None
+                    } else if slides {
+                        motion.slide()
                     } else if shown.held.is_some() {
                         motion.follow()
                     } else if dr.w <= d.rect.w && dr.h <= d.rect.h {
@@ -425,7 +432,7 @@ impl Overlay {
                     for (idx, pair) in resting_places.windows(2).enumerate() {
                         let x = (pair[1].1.x * k).round() - (line_w / 2.0).floor();
                         let r = rect(x, ((dr.y + inset) * k).round(), line_w, (div_h * k).round());
-                        d.dividers[idx].go(r, line_w / 2.0, motion.follow().filter(|_| !was_none && !unseen), motion.content_in())?;
+                        d.dividers[idx].go(r, line_w / 2.0, if slides { motion.slide() } else { motion.follow() }.filter(|_| !was_none && !unseen), motion.content_in())?;
                     }
                     for extra in &d.dividers[count..] {
                         extra.hide(motion.content_out())?;
@@ -455,6 +462,7 @@ impl Overlay {
                     // Growing swings a little, going back does not.
                     let spring = match panel {
                         _ if held || unseen || (dock_just_created && !first) => None,
+                        _ if slides => motion.slide(),
                         None if r.w <= s.rect.w && r.h <= s.rect.h => motion.retreat(),
                         _ => motion.panel(),
                     };
@@ -823,8 +831,9 @@ impl Overlay {
     /// `from`, a place along the bar, or ends there. Returns how long the last one is on its way.
     fn carry(&self, st: &State, motion: Motion, from: Option<f32>, which: impl Fn(Island) -> Option<bool>) -> Duration {
         let cx = Cx { gfx: &self.gfx, st, motion, ctx: self.ctx, scale: self.scale, lens: &self.lens };
-        let x = from.unwrap_or(self.ctx.w / 2.0);
-        let dy = if st.cfg.bar.edge == Edge::Bottom { 76.0 } else { -76.0 } * self.scale;
+        let x = from.unwrap_or(self.ctx.w * st.cfg.bar.align.share());
+        let far_off = 68.0 + st.cfg.bar.margin;
+        let dy = if st.cfg.bar.edge == Edge::Bottom { far_off } else { -far_off } * self.scale;
         // The pill alone comes out from below itself.
         let far = |r: Rect| if self.alone { 0.0 } else { (r.x - x).max(x - r.right()).max(0.0) };
         let list: Vec<_> = self.bar.iter().filter_map(|(i, s)| Some((*i, s, &self.carriers.iter().find(|c| c.0 == *i)?.1, which(*i)?))).collect();

@@ -17,6 +17,20 @@ macro_rules! choice {
 
 choice!(Edge { Bottom, Top });
 choice!(
+    /// Where along its edge the bar sits.
+    Align { Middle, Left, Right }
+);
+impl Align {
+    /// How much of the free space is on its left.
+    pub fn share(self) -> f32 {
+        match self {
+            Align::Left => 0.0,
+            Align::Middle => 0.5,
+            Align::Right => 1.0,
+        }
+    }
+}
+choice!(
     /// Which open apps the bar of a screen shows, when there is one on every screen. `MainAndOwn`: all of them on the
     /// main one, elsewhere those with a window there. `Own`: on each those with a window there; pins stay on the main one.
     AppsOn { Everywhere, MainAndOwn, Own }
@@ -236,6 +250,11 @@ pub struct Look {
 #[serde(default)]
 pub struct Bar {
     pub edge: Edge,
+    pub align: Align,
+    /// Between the bar and the edges of the screen, in device-independent pixels.
+    pub margin: f32,
+    /// Between the islands, unless they are joined into one bar.
+    pub gap: f32,
     pub order: Vec<Island>,
     pub all_screens: bool,
     /// Only with a bar on every screen.
@@ -277,6 +296,8 @@ impl Bar {
 }
 
 impl Bar {
+    pub const MARGIN_MAX: f32 = 48.0;
+    pub const GAP_MAX: f32 = 32.0;
     pub const ICON_SIZE_MIN: f32 = 16.0;
     pub const ICON_SIZE_MAX: f32 = 32.0;
 }
@@ -402,6 +423,9 @@ impl Default for Bar {
         use Island::*;
         Self {
             edge: Edge::Bottom,
+            align: Align::Middle,
+            margin: 8.0,
+            gap: 8.0,
             order: vec![Disk, Memory, Cpu, Status, Pill, Apps, Ai],
             all_screens: true,
             apps_on: AppsOn::Everywhere,
@@ -511,6 +535,8 @@ impl Config {
             }
         }
         self.look.tint = if self.look.tint.is_finite() { self.look.tint.clamp(0.3, 0.95) } else { 0.62 };
+        let within = |v: f32, most: f32| if v.is_finite() { v.clamp(0.0, most).round() } else { 8.0 };
+        (self.bar.margin, self.bar.gap) = (within(self.bar.margin, Bar::MARGIN_MAX), within(self.bar.gap, Bar::GAP_MAX));
         self.bar.icon_size = if self.bar.icon_size.is_finite() { self.bar.icon_size.clamp(Bar::ICON_SIZE_MIN, Bar::ICON_SIZE_MAX).round() } else { 26.0 };
         if !matches!(self.look.accent.as_str(), "" | "windows") {
             match Color::parse(&self.look.accent) {
@@ -605,6 +631,13 @@ mod tests {
         let copy = p.with_extension("broken.toml");
         assert_eq!(std::fs::read_to_string(&copy).unwrap(), "[look\ntint = 0.5");
         let _ = (std::fs::remove_file(p), std::fs::remove_file(copy));
+    }
+    #[test]
+    fn the_place_of_the_bar_is_checked() {
+        let b = Config::parse("[bar]\nalign = \"right\"\nmargin = 900.0\ngap = -3.0\n").bar;
+        assert_eq!((b.align, b.margin, b.gap), (Align::Right, Bar::MARGIN_MAX, 0.0));
+        let b = Config::parse("[bar]\nalign = \"sideways\"\nmargin = nan\n").bar;
+        assert_eq!((b.align, b.margin, b.gap), (Align::Middle, 8.0, 8.0));
     }
     #[test]
     fn values_are_clamped() {
