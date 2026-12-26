@@ -1026,7 +1026,7 @@ impl Overlay {
                 }
             }
             soon(d.hide_at);
-            soon(d.glass.tick(now));
+            soon(d.glass.tick(now).ok().flatten());
         }
         for s in self.bar.iter_mut().map(|b| &mut b.1).chain([&mut self.pop, &mut self.sheet, &mut self.menu, &mut self.tip, &mut self.cargo].into_iter().flatten()) {
             soon(s.tick(now));
