@@ -6,18 +6,18 @@ use crate::surface::{px, Cx, Place, Surface};
 use crate::ui::{Ctx, Spot};
 use crate::views;
 use crate::win;
-use smooth_compose::parts::{Frame, Lens};
-use smooth_compose::play::{Away, Carrier, Held, Touch};
-use smooth_compose::{Backdrop, Bitmap, Gfx, Glass, GlassStyle, Layer, Shape, Thumbs};
-use smooth_core::config::{Edge, Island};
-use smooth_core::{rect, Rect};
-use smooth_motion::{Animated, Motion};
-use smooth_platform::taskbar::Strip;
-use smooth_platform::util::Monitor;
-use smooth_platform::wins::Landing;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
+use whattttttt_compose::parts::{Frame, Lens};
+use whattttttt_compose::play::{Away, Carrier, Held, Touch};
+use whattttttt_compose::{Backdrop, Bitmap, Gfx, Glass, GlassStyle, Layer, Shape, Thumbs};
+use whattttttt_core::config::{Edge, Island};
+use whattttttt_core::{rect, Rect};
+use whattttttt_motion::{Animated, Motion};
+use whattttttt_platform::taskbar::Strip;
+use whattttttt_platform::util::Monitor;
+use whattttttt_platform::wins::Landing;
 use windows::core::*;
 use windows::Win32::System::WinRT::Composition::ICompositorDesktopInterop;
 use windows::UI::Composition::Desktop::DesktopWindowTarget;
@@ -64,11 +64,11 @@ pub fn dock_radius(h: f32) -> f32 {
     (h * 0.42).min(20.0)
 }
 
-fn divider_color(p: &smooth_core::color::Palette) -> smooth_core::color::Color {
+fn divider_color(p: &whattttttt_core::color::Palette) -> whattttttt_core::color::Color {
     if p.dark {
-        smooth_core::color::Color::WHITE.alpha(0.14)
+        whattttttt_core::color::Color::WHITE.alpha(0.14)
     } else {
-        smooth_core::color::Color::BLACK.alpha(0.12)
+        whattttttt_core::color::Color::BLACK.alpha(0.12)
     }
 }
 
@@ -217,7 +217,7 @@ impl Overlay {
         let scale = m.scale * st.cfg.general.size.factor();
         let c = &gfx.compositor;
         // Not the topmost layer: live pictures of windows go above it.
-        let target = unsafe { c.cast::<ICompositorDesktopInterop>()?.CreateDesktopWindowTarget(smooth_platform::util::hwnd(show), false)? };
+        let target = unsafe { c.cast::<ICompositorDesktopInterop>()?.CreateDesktopWindowTarget(whattttttt_platform::util::hwnd(show), false)? };
         let root = c.CreateContainerVisual()?;
         target.SetRoot(&root)?;
         let (bars, panels) = (c.CreateContainerVisual()?, c.CreateContainerVisual()?);
@@ -986,7 +986,7 @@ impl Overlay {
         let h = w * to.h / to.w;
         let on = |at: i32, size: f32, all: i32| (at as f32 - size / 2.0).clamp(12.0 * k, (all as f32 - size - 12.0 * k).max(12.0 * k));
         let from = rect(on(at.0 - self.m.x, w, self.m.w), on(at.1 - self.m.y, h, self.m.h), w, h);
-        let v = smooth_compose::play::fly(&self.gfx, b, k, from, to, views::bar::SHOT_ROUND * k, f.fresh, time).ok()?;
+        let v = whattttttt_compose::play::fly(&self.gfx, b, k, from, to, views::bar::SHOT_ROUND * k, f.fresh, time).ok()?;
         self.panels.Children().and_then(|c| c.InsertAtTop(&v)).ok()?;
         self.shot_flight = Some(v);
         Some(time)
@@ -1092,7 +1092,7 @@ mod tests {
     use super::*;
     #[test]
     fn floating_panels_leave_their_islands_in_place() {
-        let look = smooth_platform::util::SystemLook { dark: true, transparency: true, animations: true, h24: true, polish: false, accent: None };
+        let look = whattttttt_platform::util::SystemLook { dark: true, transparency: true, animations: true, h24: true, polish: false, accent: None };
         let mut st = State::new(Default::default(), look);
         // Continuous macOS dock mode always floats panels above the dock.
         assert!(st.cfg.bar.continuous);

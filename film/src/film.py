@@ -1,4 +1,4 @@
-# Smooth, the film. Times are in seconds; b(n) is the n-th beat of the music (129 to the minute).
+# whattttttt, the film. Times are in seconds; b(n) is the n-th beat of the music (129 to the minute).
 import os
 from stage import *
 
@@ -706,7 +706,7 @@ def main(s, t):
             ),
             ramp(t, b(15), b(15.3)) * (1 - ramp(t, START0 + 0.35, START0 + 0.55)),
         )
-    phrase(s, ['but', 'Smooth.'], t, b(4) + 0.10, b(7.05), 392, 140, each=[b(4) + 0.08, b(4) + 0.20])
+    phrase(s, ['but', 'whattttttt.'], t, b(4) + 0.10, b(7.05), 392, 140, each=[b(4) + 0.08, b(4) + 0.20])
     phrase(
         s,
         ['One', 'pill', 'for', 'whatever', 'matters', 'now.'],
@@ -1056,7 +1056,7 @@ def tail(s, t):
         k1 = k1 if t > SPLIT else 0.0
         nm, _ = spring(11, 0.92, 0, 0, 1, t - NAME)
         nm = nm if t > NAME else 0.0
-        w = s.word('Smooth', 168)[1]
+        w = s.word('whattttttt', 168)[1]
         full = 196 + 48 + w
         cx_ = lerp(960, 960 - full / 2 + 98, nm)
         cy_ = lerp(540, 436, nm)
@@ -1108,7 +1108,7 @@ def tail(s, t):
                     )
         if t > NAME:
             x = cx_ + 98 + 48
-            letters = 'Smooth'
+            letters = 'whattttttt'
             xx = x
             f = font(168, 600)
             for i, ch in enumerate(letters):
@@ -1116,7 +1116,7 @@ def tail(s, t):
                 e = 1 - (1 - u) ** 3.6
                 ox_ = f.getlength(letters[: i + 1]) - f.getlength(ch)
                 s.say(m, ch, x + ox_ - 46 * (1 - e), cy_ + 58, 168, WHITE, alpha=min(1, u * 3), blur=3.4 * (1 - e))
-        tg = 'Windows 11, but smooth.'
+        tg = 'Windows 11, but whattttttt.'
         u = clamp((t - TAG) / 0.55)
         e = 1 - (1 - u) ** 3
         s.say(

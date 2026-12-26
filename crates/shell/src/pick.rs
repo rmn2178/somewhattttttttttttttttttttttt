@@ -1,8 +1,8 @@
 //! Picking a file, and picking a colour from the screen.
 use crate::jobs::{Link, Msg};
-use smooth_core::color::Color;
-use smooth_core::i18n::tr;
 use std::sync::atomic::{AtomicI64, AtomicU8, Ordering::SeqCst};
+use whattttttt_core::color::Color;
+use whattttttt_core::i18n::tr;
 use windows::core::*;
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Gdi::*;
@@ -21,7 +21,7 @@ pub fn file() -> Option<String> {
         let name = HSTRING::from(tr("Picture"));
         d.SetFileTypes(&[COMDLG_FILTERSPEC { pszName: PCWSTR(name.as_ptr()), pszSpec: w!("*.png;*.ico;*.jpg;*.jpeg;*.webp;*.bmp") }]).ok()?;
         d.Show(None).ok()?;
-        d.GetResult().ok()?.GetDisplayName(SIGDN_FILESYSPATH).ok().map(smooth_platform::util::take)
+        d.GetResult().ok()?.GetDisplayName(SIGDN_FILESYSPATH).ok().map(whattttttt_platform::util::take)
     }
 }
 
@@ -38,7 +38,7 @@ fn under(x: i32, y: i32) -> Color {
         let dc = GetDC(None);
         let c = GetPixel(dc, x, y).0;
         ReleaseDC(None, dc);
-        smooth_core::color::rgb((c & 0xff) << 16 | (c & 0xff00) | (c >> 16 & 0xff))
+        whattttttt_core::color::rgb((c & 0xff) << 16 | (c & 0xff00) | (c >> 16 & 0xff))
     }
 }
 fn finish(state: u8) -> LRESULT {
@@ -78,9 +78,9 @@ pub fn colour(link: &Link) {
     if STATE.compare_exchange(IDLE, LOOKING, SeqCst, SeqCst).is_err() {
         return;
     }
-    let (x, y) = smooth_platform::util::cursor();
+    let (x, y) = whattttttt_platform::util::cursor();
     AT.store((x as i64) << 32 | y as u32 as i64, SeqCst);
-    smooth_platform::util::thread("colour hook", || unsafe {
+    whattttttt_platform::util::thread("colour hook", || unsafe {
         let hooks = [SetWindowsHookExW(WH_MOUSE_LL, Some(mouse), None, 0), SetWindowsHookExW(WH_KEYBOARD_LL, Some(keys), None, 0)];
         if hooks.iter().all(|h| h.is_ok()) {
             let mut m = MSG::default();
@@ -93,7 +93,7 @@ pub fn colour(link: &Link) {
         }
     });
     let link = link.clone();
-    smooth_platform::util::thread("colour", move || {
+    whattttttt_platform::util::thread("colour", move || {
         let mut last = None;
         loop {
             let state = STATE.load(SeqCst);

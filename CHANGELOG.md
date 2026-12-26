@@ -1,7 +1,7 @@
 # Changes
 
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
-those who use Smooth: what they will notice, in plain words.
+those who use whattttttt: what they will notice, in plain words.
 
 ## 0.5.0
 
@@ -28,7 +28,7 @@ those who use Smooth: what they will notice, in plain words.
 - Another tab or another page of the settings changes only what is new, and the rest no longer blinks. Changing a colour or a size no
   longer takes you back to the top of the page.
 - Icons in the notification area are sharp.
-- A picture of the wallpaper stands in for the glass on Windows 10, and the icons there are no longer empty boxes. Smooth is still made
+- A picture of the wallpaper stands in for the glass on Windows 10, and the icons there are no longer empty boxes. whattttttt is still made
   for Windows 11.
 
 ### Fixed
@@ -39,7 +39,7 @@ those who use Smooth: what they will notice, in plain words.
 - The bar comes back over maximized windows that draw their own title bar.
 - Programs that dim the screen or draw on it no longer make the bar go away.
 - Alt+Tab goes to the previous window even when the pointer lies over another one.
-- Turning off the bar on other screens no longer crashes Smooth when the settings are open on one of them.
+- Turning off the bar on other screens no longer crashes whattttttt when the settings are open on one of them.
 - A laptop beside a bigger screen has its brightness back, and a screen that cannot be dimmed no longer dims another one.
 - Events made in other time zones show at the right time. Events on weekdays stay away from the weekend, and those that give their length
   have one.
@@ -60,7 +60,7 @@ Most of this was made by people who joined in since the last version. Thank you 
 - Icons of programs in the background stay in the list. Some of them, Proton VPN for one, were gone after a moment.
 - Windows of programs that run as administrator come back when you click them on the bar.
 - Pins keep the order they have on the Windows taskbar, also when some of the programs are open already.
-- Smooth no longer closes right after its start on some versions of Windows when there are a few notifications.
+- whattttttt no longer closes right after its start on some versions of Windows when there are a few notifications.
 - The bar no longer waits for the Windows taskbar to answer. That could make it hang, most of all on older versions of Windows 11.
 - Events that repeat every month show all their dates, and "the second Tuesday" or "the last working day" are understood.
 
@@ -112,7 +112,7 @@ The first version to download, and the first that can replace itself with the ne
 
 ### New
 
-- Smooth looks for new versions. The pill says when there is one, a click shows what is new, and one more click brings it. If the
+- whattttttt looks for new versions. The pill says when there is one, a click shows what is new, and one more click brings it. If the
   new version does not start, the old one takes its place again.
 - Windows can be moved by dragging their preview out of the bar, also to another screen.
 - The agents of T3 Code can speak up in the pill when they need an answer. It is off until you switch it on under Notifications.

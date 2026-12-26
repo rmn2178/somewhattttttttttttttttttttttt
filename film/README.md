@@ -1,7 +1,7 @@
 # The film
 
-Half a minute about Smooth, and a short silent loop for the top of a page. Everything you see is drawn by code:
-the program paints its own views (`smooth --render layers`), and `src/stage.py` puts them on glass.
+Half a minute about whattttttt, and a short silent loop for the top of a page. Everything you see is drawn by code:
+the program paints its own views (`whattttttt --render layers`), and `src/stage.py` puts them on glass.
 
 ## Building it
 
@@ -13,7 +13,7 @@ cargo build --release
 sh film/build.sh
 ```
 
-The result is in `film/out`, and the loop also becomes `docs/images/banner.webp`. A look at a part of it takes seconds:
+The result is in `film/out`, and the loop also becomes `film/out/banner.webp`. A look at a part of it takes seconds:
 
 ```sh
 python film/src/still.py a.png 960 2 1.0 b4.2 b17        # single frames; b4.2 is the beat 4.2
