@@ -246,6 +246,14 @@ impl Motion {
             self.time(560.0)
         }
     }
+    /// A window growing out of its icon, or going back into it: quick, and never past its edges.
+    pub fn soar(&self) -> Option<Spring> {
+        self.spring(19.0, 1.0)
+    }
+    /// How long that can be seen.
+    pub fn soaring(&self) -> Duration {
+        self.time(340.0)
+    }
     /// Hover and press feedback drawn by the app itself.
     pub fn feedback(&self) -> Option<Spring> {
         self.spring(32.0, 1.0)
@@ -292,6 +300,7 @@ mod tests {
     fn reduced_motion_is_instant() {
         let m = Motion { reduced: true, ..Default::default() };
         assert!(m.panel().is_none() && m.dock_emerge().is_none() && m.lens_in().is_none() && m.pop().is_none() && m.content_in().is_zero());
+        assert!(m.soar().is_none() && m.soaring().is_zero());
         let mut a = Animated::new(0.0);
         a.go(Instant::now(), 5.0, m.panel());
         assert_eq!(a.value(Instant::now()), 5.0);
@@ -312,6 +321,7 @@ mod tests {
         assert_eq!(m.dock_emerge().unwrap().overshoot(), 0.0);
         assert_eq!(m.lens_in().unwrap().overshoot(), 0.0);
         assert_eq!(m.pop().unwrap().overshoot(), 0.0);
+        assert_eq!(m.soar().unwrap().overshoot(), 0.0);
         assert_eq!(m.emerge(1.0).unwrap().overshoot(), 0.0);
         assert!(m.hop().is_zero());
     }

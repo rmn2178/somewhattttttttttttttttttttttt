@@ -191,6 +191,12 @@ Windows keeps it on its screen otherwise. Everything is posted, never sent, so a
 
 The live picture is moved, not registered again, or it would blink with every step of the mouse.
 
+## Windows and their icons
+
+A window that opens or comes back grows out of its icon on the bar, and one that is closed or put away returns there. `core/flights.rs`
+compares two looks at the list of windows and says which did; a switch to another virtual desktop and "show desktop" are neither.
+What moves is a pane with the icon on it (`play::Soar`), not the window: that belongs to its program, and once closed it is gone.
+
 ## Notification-area icons
 
 Programs send their icons to the window of class `Shell_TrayWnd`. whattttttt has one of the same name in front of Explorer's, reads each request, and

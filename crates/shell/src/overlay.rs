@@ -10,9 +10,10 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 use whattttttt_compose::parts::{Frame, Lens};
-use whattttttt_compose::play::{Away, Carrier, Held, Touch};
+use whattttttt_compose::play::{Away, Carrier, Held, Soar, Touch};
 use whattttttt_compose::{Backdrop, Bitmap, Gfx, Glass, GlassStyle, Layer, Shape, Thumbs};
 use whattttttt_core::config::{Edge, Island};
+use whattttttt_core::flights::Trip;
 use whattttttt_core::{rect, Rect};
 use whattttttt_motion::{Animated, Motion};
 use whattttttt_platform::taskbar::Strip;
@@ -188,7 +189,7 @@ pub struct Overlay {
     cargo: Option<Surface>,
     target: Option<[Frame; 2]>,
     leaving: Vec<(Surface, Option<Carrier>)>,
-    /// Drag previews fading out after a drop, and when to remove them.
+    /// Drag previews fading out after a drop and windows on their way to an icon, and when to remove them.
     fading_drags: Vec<(ContainerVisual, Instant)>,
     /// Only one screenshot can own the pill. Fading clipboard drags are independent.
     shot_flight: Option<ContainerVisual>,
@@ -964,6 +965,26 @@ impl Overlay {
             let _ = v.leave(motion.retreat(), time);
         }
         self.fading_drags.push((v.root, Instant::now() + time));
+    }
+    /// A window comes out of the icon of its app, or goes back into it.
+    pub fn soar(&mut self, st: &State, motion: Motion, app: &str, t: &Trip) {
+        let (time, Some(spring)) = (motion.soaring(), motion.soar()) else { return };
+        // Without the bar there is no window of ours to draw in, or nothing to go to.
+        if !matches!(self.side, Side::Here) {
+            return;
+        }
+        let Some(bar) = self.surface(Slot::Bar(Island::Apps)) else { return };
+        // The first window of an app that is not pinned comes before its icon does.
+        let icon = bar.page.out.spots.iter().find(|s| matches!(&s.act, Act::App(id) if id == app)).map_or(bar.rect.center(40.0, 40.0), |s| s.r.offset(bar.rect.x, bar.rect.y));
+        let icon = px(icon.center(icon.w.min(icon.h), icon.w.min(icon.h)), self.scale);
+        let win = t.place.offset(-self.m.x as f32, -self.m.y as f32);
+        let (from, to) = if t.out { (icon, win) } else { (win, icon) };
+        let picture = st.icon(st.cfg.bar.icons.get(app).map_or(app, |s| s.as_str()));
+        let s = Soar { icon: picture.as_deref(), fill: st.pal.solid.alpha(0.86), line: st.pal.line, from, to, out: t.out };
+        let Ok(v) = s.start(&self.gfx, (self.m.w as f32, self.m.h as f32), self.scale, spring, time) else { return };
+        if self.panels.Children().and_then(|c| c.InsertAtBottom(&v)).is_ok() {
+            self.fading_drags.push((v, Instant::now() + time));
+        }
     }
     pub fn end_flight(&mut self) -> bool {
         let Some(v) = self.shot_flight.take() else { return false };
