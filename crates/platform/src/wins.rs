@@ -126,17 +126,39 @@ fn owner_of(h: HWND) -> Owner {
     }
 }
 
+/// Every window at the top level, front to back.
+fn all() -> Vec<HWND> {
+    unsafe extern "system" fn add(h: HWND, l: LPARAM) -> BOOL {
+        unsafe { (*(l.0 as *mut Vec<HWND>)).push(h) };
+        true.into()
+    }
+    let mut all: Vec<HWND> = Vec::with_capacity(256);
+    unsafe {
+        let _ = EnumWindows(Some(add), LPARAM(&mut all as *mut _ as isize));
+    }
+    all
+}
+/// It is there and not hidden, though maybe on another virtual desktop.
+pub fn open(h: isize) -> bool {
+    unsafe { IsWindowVisible(hwnd(h)).as_bool() }
+}
+/// All of those.
+pub fn all_open() -> Vec<isize> {
+    all().into_iter().map(id).filter(|h| open(*h)).collect()
+}
+/// What is visible of a window, on the desktop, without the invisible edges that are there to be grabbed.
+pub fn place(h: isize) -> Option<Rect> {
+    let (w, mut q) = (hwnd(h), RECT::default());
+    unsafe {
+        DwmGetWindowAttribute(w, DWMWA_EXTENDED_FRAME_BOUNDS, &mut q as *mut _ as _, size_of::<RECT>() as u32).or_else(|_| GetWindowRect(w, &mut q)).ok()?;
+    }
+    Some(from(q))
+}
+
 impl Lister {
     /// Front to back.
     pub fn list(&self) -> Vec<Win> {
-        unsafe extern "system" fn add(h: HWND, l: LPARAM) -> BOOL {
-            unsafe { (*(l.0 as *mut Vec<HWND>)).push(h) };
-            true.into()
-        }
-        let mut all: Vec<HWND> = Vec::with_capacity(256);
-        unsafe {
-            let _ = EnumWindows(Some(add), LPARAM(&mut all as *mut _ as isize));
-        }
+        let all = all();
         let mut owners = self.owners.borrow_mut();
         let out: Vec<Win> = all
             .into_iter()
