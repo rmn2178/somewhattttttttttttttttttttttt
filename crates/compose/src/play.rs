@@ -1,7 +1,6 @@
 //! What makes the bar feel alive: coming out from under the pointer, icons that give way and hop,
 //! light spreading from a click. All of it runs in the compositor. Sizes are physical pixels.
 use crate::glass::{fade, go, scale, single, span, ui_color, Glass};
-use crate::parts::Frame;
 use crate::{Bitmap, Gfx, Painter};
 use std::cell::Cell;
 use std::rc::Rc;
@@ -193,46 +192,6 @@ pub fn fly(gfx: &Rc<Gfx>, b: &Bitmap, k: f32, from: Rect, to: Rect, radius: f32,
         v.StartAnimation(h!("Opacity"), &a)?;
     }
     Ok(v)
-}
-
-/// A pane with the icon of an app in its middle, on the way between that icon and the place of a window. `out`: from the
-/// icon to the window, where it gives way to the real one. It is gone when `time` is over.
-pub struct Soar<'a> {
-    pub icon: Option<&'a Bitmap>,
-    pub fill: Color,
-    pub line: Color,
-    pub from: Rect,
-    pub to: Rect,
-    pub out: bool,
-}
-impl Soar<'_> {
-    pub fn start(&self, gfx: &Rc<Gfx>, area: (f32, f32), k: f32, spring: Spring, time: Duration) -> Result<ContainerVisual> {
-        let c = &gfx.compositor;
-        let root = c.CreateContainerVisual()?;
-        root.SetSize(Vector2 { X: area.0, Y: area.1 })?;
-        let (from, to) = (self.from, self.to);
-        for f in [Frame::new(gfx, area, 0.0, self.fill)?, Frame::new(gfx, area, k.max(1.0), self.line)?] {
-            f.go(from, 10.0 * k, None, Duration::ZERO)?;
-            f.go(to, 10.0 * k, Some(spring), Duration::ZERO)?;
-            root.Children()?.InsertAtTop(&f.visual)?;
-        }
-        if let Some(b) = self.icon {
-            let side = 72.0 * k;
-            let l = gfx.layer()?;
-            l.paint(side / k, side / k, k, |p| p.image_fit(b, p.area(), 1.0))?;
-            l.visual.SetCenterPoint(Vector3 { X: side / 2.0, Y: side / 2.0, Z: 0.0 })?;
-            // Never larger than the pane around it.
-            let size = |r: Rect| (r.w.min(r.h) / side).min(1.0);
-            go(&l.visual, h!("Offset.X"), Some(from.cx() - side / 2.0), to.cx() - side / 2.0, Some(spring), Duration::ZERO)?;
-            go(&l.visual, h!("Offset.Y"), Some(from.cy() - side / 2.0), to.cy() - side / 2.0, Some(spring), Duration::ZERO)?;
-            scale(&l.visual, Some(size(from)), size(to), Some(spring), Duration::ZERO)?;
-            root.Children()?.InsertAtTop(&l.visual)?;
-        }
-        // A window that opens soon shows through; one that goes stays solid until it is nearly there.
-        let wait = time.mul_f32(if self.out { 0.3 } else { 0.55 });
-        fade(&root, Some(1.0), 0.0, time - wait, wait)?;
-        Ok(root)
-    }
 }
 
 /// Light that spreads from the point of a click inside a rounded place. Stays for `time`.

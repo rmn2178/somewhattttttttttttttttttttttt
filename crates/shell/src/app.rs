@@ -19,7 +19,6 @@ use whattttttt_core::agents::{Agent, Phase};
 use whattttttt_core::color::Color;
 use whattttttt_core::config::{Agents, Config, Edge, Glass, Hide, Island, Lang, MotionSpeed, MotionStyle, Seat, Theme};
 use whattttttt_core::edit::TextBox;
-use whattttttt_core::flights::{Flights, Seen, Trip};
 use whattttttt_core::i18n::tr;
 use whattttttt_core::release::{Memory, News, Version};
 use whattttttt_core::stash::StashKind;
@@ -158,7 +157,6 @@ pub struct App {
     timers: Vec<(Tick, Instant)>,
     pub unsaved: Unsaved,
     lister: wins::Lister,
-    flights: Flights,
     walls: HashMap<isize, Rc<Bitmap>>,
     /// How full each limit was at the last look: account, limit, length.
     used_up: HashMap<(String, String, i64), f32>,
@@ -272,7 +270,6 @@ impl App {
             timers: vec![],
             unsaved: Unsaved::default(),
             lister: wins::Lister::default(),
-            flights: Flights::default(),
             walls: HashMap::new(),
             used_up: HashMap::new(),
             agents_at: None,
@@ -453,6 +450,7 @@ impl App {
             }
         }
         self.check_focus();
+        self.point_out();
         self.demand();
         crate::uia::publish(self);
     }
@@ -731,6 +729,7 @@ impl App {
                     s.forget_strip();
                 }
                 self.reserve();
+                win::listen_again(self.host);
                 self.after(Tick::Cover, 1500);
             }
             Ev::Ending => {
@@ -825,6 +824,15 @@ impl App {
         if !self.starting.is_empty() && !time.is_zero() {
             self.after(Tick::Hop, time.as_millis() as u64 + 40);
         }
+    }
+    /// Tell where the icon of every window is, so that Windows lets it shrink into it and grow out of it.
+    fn point_out(&self) {
+        let place = |w: &wins::Win| {
+            let app = self.st.owner.get(&w.hwnd)?;
+            let on = |m: isize| self.screen(m)?.icon(app);
+            on(w.monitor).or_else(|| on(self.st.main))
+        };
+        win::icons(self.st.wins.iter().filter_map(|w| Some((w.hwnd, place(w)?))).collect());
     }
     /// Another window came to the front.
     fn activated(&mut self) {
@@ -1297,20 +1305,7 @@ impl App {
             self.dirty |= topic::APPS;
         }
         st.attention.retain(|h| owner.contains_key(h));
-        if !self.flights.is_ready() {
-            self.flights.begin(wins::all_open());
-        }
-        let now: Vec<(isize, Seen)> = list.iter().map(|w| (w.hwnd, Seen { minimized: w.minimized, monitor: w.monitor, place: wins::place(w.hwnd).unwrap_or_default() })).collect();
-        // What has closed is only on the old list.
-        let trips: Vec<(Trip, String)> = self.flights.look(&now, wins::open).into_iter().filter_map(|t| Some((t, owner.get(&t.win).or_else(|| st.owner.get(&t.win))?.clone()))).collect();
         (st.wins, st.owner, st.tasks) = (list, owner, tasks);
-        if self.visible && !self.game {
-            for (t, app) in &trips {
-                if let Some(s) = self.screens.iter_mut().find(|s| s.m.id == t.monitor && !self.covered.contains(&t.monitor)) {
-                    s.soar(&self.st, self.motion, app, t);
-                }
-            }
-        }
         self.activated();
         if let Some(p) = &self.passing {
             if let Some(h) = self.st.wins.iter().find(|w| !w.minimized && !p.known.contains(&w.hwnd)).map(|w| w.hwnd) {
@@ -1324,11 +1319,6 @@ impl App {
         let front = wins::foreground();
         let mut covered: Vec<isize> = vec![];
         self.reached.clear();
-        for w in self.st.wins.iter().filter(|w| !w.minimized) {
-            if let Some(r) = wins::place(w.hwnd) {
-                self.flights.moved(w.hwnd, r);
-            }
-        }
         for s in &self.screens {
             let reaches = |w: &wins::Win| !w.minimized && wins::reaches(w.hwnd, s.m.id, s.area(&self.st));
             if self.st.cfg.bar.hide == Hide::Covered && self.st.wins.iter().any(reaches) {
