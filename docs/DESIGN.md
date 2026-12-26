@@ -193,9 +193,9 @@ The live picture is moved, not registered again, or it would blink with every st
 
 ## Windows and their icons
 
-A window that opens or comes back grows out of its icon on the bar, and one that is closed or put away returns there. `core/flights.rs`
-compares two looks at the list of windows and says which did; a switch to another virtual desktop and "show desktop" are neither.
-What moves is a pane with the icon on it (`play::Soar`), not the window: that belongs to its program, and once closed it is gone.
+When a window is minimised or comes back, Windows asks every shell where its button is (`HSHELL_GETMINRECT`) and moves the window there
+itself. `App::point_out` keeps the places of the icons ready and `win::icon_place` answers. Nothing of ours is drawn, so there is one
+movement, with the real window in it. Opening and closing have no such question: Windows fades those in place, and the icon hops.
 
 ## Notification-area icons
 

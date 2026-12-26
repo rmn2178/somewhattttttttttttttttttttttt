@@ -1,7 +1,7 @@
 //! Windows and their messages. A window procedure only writes down what happened; the program
 //! reads it later, so nothing is ever called back in the middle of something else.
 use std::cell::{Cell, RefCell};
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use whattttttt_platform::util::{hwnd, id};
 use windows::core::*;
 use windows::Win32::Foundation::*;
@@ -67,6 +67,7 @@ thread_local! {
     static HIGH: Cell<u16> = const { Cell::new(0) };
     static CALLED: Cell<bool> = const { Cell::new(false) };
     static WATCHED: Cell<isize> = const { Cell::new(0) };
+    static ICONS: RefCell<HashMap<isize, [i16; 4]>> = RefCell::new(HashMap::new());
     static IDS: Cell<[u32; 3]> = const { Cell::new([0; 3]) };
 }
 
@@ -106,6 +107,34 @@ pub fn text_cursor(on: bool) {
                 SetCursor(Some(c));
             }
         }
+    }
+}
+
+/// Where on the desktop each window has its icon (`left, top, right, bottom`), for when Windows asks.
+pub fn icons(all: HashMap<isize, [i16; 4]>) {
+    ICONS.set(all);
+}
+/// Windows is about to minimise a window or bring it back, and wants to know where it goes or comes from. It then moves
+/// the window itself, picture and all. Explorer has answered already, with a button of the hidden taskbar.
+///
+/// `l` points to a `SHELLHOOKINFO`: the window, then its rectangle. The documentation makes that a `RECT`, but what is
+/// there, and all that is understood, are four 16-bit numbers. With a `RECT` the window just vanishes.
+unsafe fn icon_place(l: LPARAM) -> bool {
+    let info = l.0 as *mut isize;
+    if info.is_null() {
+        return false;
+    }
+    unsafe {
+        let Some(r) = ICONS.with_borrow(|all| all.get(&info.read_unaligned()).copied()) else { return false };
+        info.add(1).cast::<[i16; 4]>().write_unaligned(r);
+    }
+    true
+}
+/// Be the last to be asked, after an Explorer that has just started.
+pub fn listen_again(host: isize) {
+    unsafe {
+        let _ = DeregisterShellHookWindow(hwnd(host));
+        let _ = RegisterShellHookWindow(hwnd(host));
     }
 }
 
@@ -206,6 +235,7 @@ unsafe extern "system" fn proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT
             }
             // ABN_FULLSCREENAPP and friends: look at the windows again.
             STRIP => push(Ev::Shell(4, 0)),
+            _ if m == shell && shell != 0 && w.0 as u32 == HSHELL_GETMINRECT => return LRESULT(icon_place(l) as isize),
             _ if m == shell && shell != 0 => push(Ev::Shell(w.0 as u32, l.0)),
             _ if m == explorer && explorer != 0 => push(Ev::Explorer),
             _ if m == call && call != 0 => push(Ev::Call(if w.0 == Call::Quit as usize { Call::Quit } else { Call::Show })),
