@@ -229,6 +229,11 @@ fn rows(l: &mut List, p: Page) {
         Page::Bar => {
             l.section(tr("Position"));
             l.pick(tr("Place on the screen"), "", picks!(cfg.bar.edge, bar.edge; tr("Bottom") => Edge::Bottom, tr("Top") => Edge::Top));
+            l.pick(tr("Alignment"), tr("Where along the edge the bar sits"), picks!(cfg.bar.align, bar.align; tr("Left") => Align::Left, tr("Middle") => Align::Middle, tr("Right") => Align::Right));
+            l.pick(tr("Distance from the edge"), "", picks!(cfg.bar.margin, bar.margin; "0" => 0.0, "4" => 4.0, "8" => 8.0, "16" => 16.0, "24" => 24.0));
+            if !cfg.bar.continuous {
+                l.pick(tr("Space between islands"), "", picks!(cfg.bar.gap, bar.gap; "0" => 0.0, "4" => 4.0, "8" => 8.0, "12" => 12.0, "20" => 20.0));
+            }
             l.toggle(tr("On every screen"), "", cfg.bar.all_screens, |c| c.bar.all_screens ^= true);
             if cfg.bar.all_screens {
                 l.pick(

@@ -168,6 +168,10 @@ impl Motion {
     pub fn retreat(&self) -> Option<Spring> {
         self.spring(21.0, 1.0)
     }
+    /// The whole bar on its way to another place: unhurried, and without swinging past it.
+    pub fn slide(&self) -> Option<Spring> {
+        self.spring(15.0, 1.0)
+    }
     /// Selection rings, dragged things finding their place, continuous dock breathing.
     pub fn follow(&self) -> Option<Spring> {
         self.spring(24.0, 0.84)
