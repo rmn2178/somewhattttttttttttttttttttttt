@@ -30,15 +30,14 @@ cargo test --workspace
   one more such file.
 - New dependencies need a reason. There are few on purpose.
 
-## Making a release
+## Releases
 
-1. Write a section `## x.y.z` at the top of [CHANGELOG.md](CHANGELOG.md). It is the text of the release and what people read before they update.
-   Use headings, lists and plain sentences; the program shows nothing else.
-2. Set the same version in `Cargo.toml`, and run `cargo check` so that `Cargo.lock` follows.
-3. Commit, then `git tag vx.y.z` and `git push origin main vx.y.z`.
+Every push to `main` makes a release, and so does running [the release workflow](.github/workflows/release.yml) by hand. It tests, builds and
+publishes `smooth.exe`. The version is the major and minor number from `Cargo.toml` followed by the number of the run, so there is
+nothing to edit or tag. Change the major or minor number in `Cargo.toml` to start a new series.
 
-[The workflow](.github/workflows/release.yml) compares the three, tests, builds and publishes. Every copy of Smooth offers the new version within six hours,
-so try the build before the tag. To take a release back, delete it on GitHub and publish a higher number: nobody goes back to a lower one.
+Running copies offer each new release, so try a change before it reaches `main`. To take a release back, delete it on GitHub and publish
+a new one: nobody goes back to a lower number.
 
 ## Reporting a problem
 
