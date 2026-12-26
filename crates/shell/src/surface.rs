@@ -34,7 +34,7 @@ pub const GROWTH: f32 = 1.52;
 
 /// Effective magnification cap so larger icons never crowd adjacent slots.
 pub fn growth(icon: f32) -> f32 {
-    GROWTH.min(46.0 / icon.max(1.0)).max(1.0)
+    (46.0 / icon.max(1.0)).clamp(1.0, GROWTH)
 }
 
 pub fn px(r: Rect, k: f32) -> Rect {
@@ -792,11 +792,12 @@ pub struct Surface {
 
 impl Surface {
     /// `anchor`: the point that stays while the glass grows.
-    pub fn new(cx: &Cx, style: &GlassStyle, overlay: (f32, f32), what: &What, r: Rect, anchor: (f32, f32)) -> Result<Surface> {
+    pub fn new(cx: &Cx, style: &GlassStyle, overlay: (f32, f32), what: &What, r: Rect, anchor: (f32, f32), chrome: bool) -> Result<Surface> {
         let glass = Glass::new(cx.gfx, overlay)?;
         if matches!(what, What::Menu(_)) {
             glass.over()?;
         }
+        glass.set_chrome(chrome)?;
         glass.style(style, &cx.st.pal)?;
         glass.set_anchor(anchor.0, anchor.1)?;
         let mut s = Surface { what: what.clone(), key: views::key(cx.st, what), swapped: false, page: Page::new(cx, &glass)?, glass, old: vec![], rect: r };

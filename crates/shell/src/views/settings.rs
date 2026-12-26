@@ -201,7 +201,10 @@ fn rows(l: &mut List, p: Page) {
             l.toggle(tr("Step aside for games"), tr("Hides everything and lets go of the keyboard while a game is full screen"), cfg.games.step_aside, |c| c.games.step_aside ^= true);
         }
         Page::Look => {
+            l.section(tr("Themes"));
+            themes(l);
             l.section(tr("Glass"));
+            l.toggle(tr("Liquid glass"), tr("Clear refractive glass with specular edge highlights"), cfg.look.liquid, |c| c.look.liquid ^= true);
             l.pick(tr("Theme"), "", picks!(cfg.look.theme, look.theme; tr("Dark") => Theme::Dark, tr("Light") => Theme::Light, tr("Like Windows") => Theme::Auto));
             l.pick(
                 tr("Background"),
@@ -470,6 +473,42 @@ fn rows(l: &mut List, p: Page) {
 
 /// Limits from anywhere, in the format of `usage::own`.
 const EXAMPLE: &str = r#"{"name": "Budget", "windows": [{"label": "Tokens", "used": 40, "of": 200, "resets_at": "2027-02-01", "minutes": 43200}]}"#;
+
+fn themes(l: &mut List) {
+    const COLS: usize = 5;
+    const GAP: f32 = 8.0;
+    const CARD_H: f32 = 66.0;
+    let rows = Preset::ALL.len().div_ceil(COLS);
+    let area = l.a.cut_top(rows as f32 * CARD_H + rows.saturating_sub(1) as f32 * GAP + 6.0).inset(0.0, 3.0);
+    if l.dry {
+        return;
+    }
+    let st = l.ui.st;
+    let cur = st.cfg.look.preset;
+    let dark = l.ui.c.dark;
+    let liquid = st.cfg.look.liquid;
+    let w = (area.w - GAP * (COLS as f32 - 1.0)) / COLS as f32;
+    for (i, &preset) in Preset::ALL.iter().enumerate() {
+        let (col, row) = (i % COLS, i / COLS);
+        let r = rect(area.x + col as f32 * (w + GAP), area.y + row as f32 * (CARD_H + GAP), w, CARD_H);
+        let active = preset == cur;
+        let preview = smooth_core::color::Palette::with_style(dark, preset.accent().unwrap_or(st.accent), 0.62, liquid, preset.glass_hue(), preset.sheen());
+        l.ui.p.fill(r, 12.0, preview.solid);
+        l.ui.p.fill_gradient(r, 12.0, &[(0.0, preview.tint.0), (1.0, preview.tint.1)], false);
+        if preview.liquid && preview.sheen.a > 0.0 {
+            l.ui.p.fill_gradient(r, 12.0, &[(0.0, preview.sheen), (0.38, preview.sheen.alpha(0.0))], false);
+        }
+        l.ui.p.circle(r.cx(), r.y + 23.0, 10.0, preview.accent);
+        l.ui.p.circle(r.cx() - 3.0, r.y + 20.0, 3.0, smooth_core::color::Color::WHITE.alpha(0.45));
+        l.ui.center(tr(preset.name()), rect(r.x + 4.0, r.y + 39.0, r.w - 8.0, 22.0), 11.5, if active { 600 } else { 400 }, preview.text);
+        if active {
+            l.ui.p.stroke(r, 12.0, 2.0, l.ui.c.accent);
+        } else {
+            l.ui.p.stroke(r, 12.0, 1.0, preview.rim);
+        }
+        l.ui.spot(r, tr(preset.name()), 12.0, Act::Set(Rc::new(move |c| (c.look.preset, c.look.accent) = (preset, String::new())))).role = Role::Radio(active);
+    }
+}
 
 fn accent(l: &mut List) {
     let st = l.ui.st;

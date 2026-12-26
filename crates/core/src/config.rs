@@ -1,5 +1,5 @@
 //! Settings. One TOML file; anything missing or wrong falls back to its default.
-use crate::color::Color;
+use crate::color::{rgb, Color, Palette};
 use crate::feeds::Town;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -51,6 +51,10 @@ choice!(
 );
 choice!(Glass { Live, Wallpaper, Solid });
 choice!(Theme { Dark, Light, Auto });
+choice!(
+    /// Built-in colour and glass theme presets.
+    Preset { Liquid, Tahoe, Midnight, Aurora, Sunset, Amethyst, Amber, Rose, Nord, Graphite }
+);
 choice!(MotionStyle { Springy, Calm });
 choice!(MotionSpeed { Normal, Relaxed, Snappy });
 choice!(Clock { Auto, H24, H12 });
@@ -58,6 +62,65 @@ choice!(Units { Celsius, Fahrenheit });
 choice!(Lang { Auto, En, Pl });
 choice!(Size { Normal, Small, Large, Larger });
 choice!(Engine { Google, DuckDuckGo, Bing, Brave });
+
+impl Preset {
+    pub fn name(self) -> &'static str {
+        match self {
+            Preset::Liquid => "Liquid",
+            Preset::Tahoe => "Tahoe",
+            Preset::Midnight => "Midnight",
+            Preset::Aurora => "Aurora",
+            Preset::Sunset => "Sunset",
+            Preset::Amethyst => "Amethyst",
+            Preset::Amber => "Amber",
+            Preset::Rose => "Rose",
+            Preset::Nord => "Nord",
+            Preset::Graphite => "Graphite",
+        }
+    }
+    pub fn accent(self) -> Option<Color> {
+        match self {
+            Preset::Liquid => None,
+            Preset::Tahoe => Some(rgb(0x5ac8fa)),
+            Preset::Midnight => Some(rgb(0x6c8cff)),
+            Preset::Aurora => Some(rgb(0x34d399)),
+            Preset::Sunset => Some(rgb(0xfb7185)),
+            Preset::Amethyst => Some(rgb(0xa78bfa)),
+            Preset::Amber => Some(rgb(0xf59e0b)),
+            Preset::Rose => Some(rgb(0xf472b6)),
+            Preset::Nord => Some(rgb(0x88c0d0)),
+            Preset::Graphite => Some(rgb(0xd4d4d8)),
+        }
+    }
+    pub fn glass_hue(self) -> Option<f32> {
+        match self {
+            Preset::Liquid => None,
+            Preset::Tahoe => Some(200.0),
+            Preset::Midnight => Some(228.0),
+            Preset::Aurora => Some(162.0),
+            Preset::Sunset => Some(348.0),
+            Preset::Amethyst => Some(266.0),
+            Preset::Amber => Some(34.0),
+            Preset::Rose => Some(330.0),
+            Preset::Nord => Some(212.0),
+            Preset::Graphite => Some(220.0),
+        }
+    }
+    pub fn sheen(self) -> Option<Color> {
+        match self {
+            Preset::Liquid => None,
+            Preset::Tahoe => Some(rgb(0x7dd3fc)),
+            Preset::Midnight => Some(rgb(0x818cf8)),
+            Preset::Aurora => Some(rgb(0x6ee7b7)),
+            Preset::Sunset => Some(rgb(0xfda4af)),
+            Preset::Amethyst => Some(rgb(0xc4b5fd)),
+            Preset::Amber => Some(rgb(0xfcd34d)),
+            Preset::Rose => Some(rgb(0xf9a8d4)),
+            Preset::Nord => Some(rgb(0xa3d5e6)),
+            Preset::Graphite => Some(rgb(0xf4f4f5)),
+        }
+    }
+}
 
 impl Size {
     pub fn factor(self) -> f32 {
@@ -154,6 +217,9 @@ pub struct General {
 #[serde(default)]
 pub struct Look {
     pub theme: Theme,
+    pub preset: Preset,
+    /// Clear refractive Liquid Glass optics instead of flat frosted glass.
+    pub liquid: bool,
     pub glass: Glass,
     /// 0.3 (clear) – 0.95 (nearly solid).
     pub tint: f32,
@@ -310,6 +376,8 @@ impl Default for Look {
     fn default() -> Self {
         Self {
             theme: Theme::Auto,
+            preset: Preset::Liquid,
+            liquid: true,
             glass: Glass::Live,
             tint: 0.62,
             accent: String::new(),
@@ -319,6 +387,14 @@ impl Default for Look {
             marquee: true,
             album_colour: true,
         }
+    }
+}
+impl Look {
+    /// Build the active colour palette from the chosen theme preset, glass style, and accent.
+    pub fn palette(&self, dark: bool, fallback_accent: Color) -> Palette {
+        let custom = self.accent == "windows" || Color::parse(&self.accent).is_some();
+        let accent = if custom { fallback_accent } else { self.preset.accent().unwrap_or(fallback_accent) };
+        Palette::with_style(dark, accent, self.tint, self.liquid, self.preset.glass_hue(), self.preset.sheen())
     }
 }
 impl Default for Bar {
@@ -436,8 +512,11 @@ impl Config {
         }
         self.look.tint = if self.look.tint.is_finite() { self.look.tint.clamp(0.3, 0.95) } else { 0.62 };
         self.bar.icon_size = if self.bar.icon_size.is_finite() { self.bar.icon_size.clamp(Bar::ICON_SIZE_MIN, Bar::ICON_SIZE_MAX).round() } else { 26.0 };
-        if !matches!(self.look.accent.as_str(), "" | "windows") && Color::parse(&self.look.accent).is_none() {
-            self.look.accent.clear();
+        if !matches!(self.look.accent.as_str(), "" | "windows") {
+            match Color::parse(&self.look.accent) {
+                Some(c) => self.look.accent = c.hex(),
+                None => self.look.accent.clear(),
+            }
         }
         self.alerts.seconds = self.alerts.seconds.clamp(2, 60);
         self.home.focus_minutes = self.home.focus_minutes.clamp(1, 240);
@@ -478,8 +557,12 @@ mod tests {
         let partial = Config::parse("[bar]\nall_screens = false");
         assert!(partial.bar.continuous);
         assert!(!partial.bar.floating_panels);
+        assert!(partial.look.liquid);
+        assert_eq!(partial.look.preset, Preset::Liquid);
         c.bar.continuous = false;
         c.bar.floating_panels = true;
+        c.look.preset = Preset::Aurora;
+        c.look.liquid = false;
         assert_eq!(Config::parse(&toml::to_string_pretty(&c).unwrap()), c);
     }
 

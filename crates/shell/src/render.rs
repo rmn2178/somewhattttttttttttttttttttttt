@@ -5,7 +5,7 @@ use crate::ui::*;
 use crate::{layout, views};
 use smooth_compose::{Bitmap, Gfx, Painter};
 use smooth_core::agents::{Agent, Phase};
-use smooth_core::color::{rgb, Color, Palette};
+use smooth_core::color::{rgb, Color};
 use smooth_core::config::{Agents, Config, Edge, Island};
 use smooth_core::date::Date;
 use smooth_core::edit::TextBox;
@@ -390,8 +390,18 @@ fn glass(p: &mut Painter, st: &State, r: Rect, radius: f32) {
         let g = i as f32 * 1.6;
         p.fill(rect(r.x - g, r.y - g + 5.0, r.w + 2.0 * g, r.h + 2.0 * g), radius + g, Color::BLACK.alpha(if st.pal.dark { 0.018 } else { 0.007 }));
     }
-    p.fill_gradient(r, radius, &[(0.0, st.pal.tint.0), (1.0, st.pal.tint.1)], false);
-    p.stroke(r, radius, 1.0, st.pal.rim);
+    if st.pal.liquid {
+        let mid = st.pal.tint.0.mix(st.pal.tint.1, 0.45).alpha(st.pal.tint.0.a * 0.82);
+        p.fill_gradient(r, radius, &[(0.0, st.pal.tint.0), (0.48, mid), (1.0, st.pal.tint.1)], false);
+        if st.pal.sheen.a > 0.0 {
+            let s = st.pal.sheen;
+            p.fill_gradient(r, radius, &[(0.0, s), (0.18, s.alpha(s.a * 0.36)), (0.5, s.alpha(0.0)), (0.86, s.alpha(0.0)), (1.0, s.alpha(s.a * 0.34))], false);
+        }
+        p.stroke(r, radius, 1.25, st.pal.rim);
+    } else {
+        p.fill_gradient(r, radius, &[(0.0, st.pal.tint.0), (1.0, st.pal.tint.1)], false);
+        p.stroke(r, radius, 1.0, st.pal.rim);
+    }
 }
 
 /// One view the way the compositor would show it.
@@ -530,7 +540,7 @@ fn demo(dark: bool, wall: Option<&str>, accent: Option<Color>) -> State {
         }
         st.wallpaper = Some(Bitmap::new(p.w, p.h, p.bgra));
     }
-    st.pal = Palette::new(dark, st.accent, st.cfg.look.tint);
+    st.pal = st.cfg.look.palette(dark, st.accent);
     let app = |id: &str, name: &str, t: &str| os::apps::App { id: id.into(), name: name.into(), target: t.into(), ..Default::default() };
     st.apps = vec![
         app("Microsoft.Windows.Explorer", "Explorer", ""),

@@ -94,6 +94,7 @@ pub struct Glass {
     clip: CompositionGeometricClip,
     backdrop: SpriteVisual,
     tint: SpriteVisual,
+    sheen: SpriteVisual,
     shadow: SpriteVisual,
     rim: ShapeVisual,
     /// Clipped to the shape; its origin is the overlay's origin.
@@ -144,8 +145,8 @@ impl Glass {
         body.SetSize(Vector2 { X: overlay.0, Y: overlay.1 })?;
         let clip = c.CreateGeometricClipWithGeometry(&geo)?;
         body.SetClip(&clip)?;
-        let (backdrop, tint) = (c.CreateSpriteVisual()?, c.CreateSpriteVisual()?);
-        for v in [&backdrop, &tint] {
+        let (backdrop, tint, sheen) = (c.CreateSpriteVisual()?, c.CreateSpriteVisual()?, c.CreateSpriteVisual()?);
+        for v in [&backdrop, &tint, &sheen] {
             v.StartAnimation(h!("Offset"), &pos3)?;
             v.StartAnimation(h!("Size"), &size)?;
             body.Children()?.InsertAtTop(v)?;
@@ -178,6 +179,7 @@ impl Glass {
             clip,
             backdrop,
             tint,
+            sheen,
             shadow,
             rim,
             content,
@@ -227,7 +229,13 @@ impl Glass {
                 if let Ok(behind) = c.CreateHostBackdropBrush() {
                     // Raw blur washes colours out; put some life back.
                     let src = CompositionEffectSourceParameter::Create(h!("behind"))?;
-                    let fx = Effect::saturation(src.cast::<IGraphicsEffectSource>()?, if p.dark { 1.55 } else { 1.35 });
+                    let sat = match (p.liquid, p.dark) {
+                        (true, true) => 1.85,
+                        (true, false) => 1.60,
+                        (false, true) => 1.55,
+                        (false, false) => 1.35,
+                    };
+                    let fx = Effect::saturation(src.cast::<IGraphicsEffectSource>()?, sat);
                     let brush = c.CreateEffectFactory(&fx)?.CreateBrush()?;
                     brush.SetSourceParameter(h!("behind"), &behind)?;
                     self.backdrop.SetBrush(&brush)?;
@@ -264,15 +272,41 @@ impl Glass {
         tint.SetStartPoint(Vector2 { X: 0.0, Y: 0.0 })?;
         tint.SetEndPoint(Vector2 { X: 0.0, Y: 1.0 })?;
         tint.ColorStops()?.Append(&c.CreateColorGradientStopWithOffsetAndColor(0.0, ui_color(p.tint.0))?)?;
+        if p.liquid {
+            let mid = p.tint.0.mix(p.tint.1, 0.45).alpha(p.tint.0.a * 0.82);
+            tint.ColorStops()?.Append(&c.CreateColorGradientStopWithOffsetAndColor(0.48, ui_color(mid))?)?;
+        }
         tint.ColorStops()?.Append(&c.CreateColorGradientStopWithOffsetAndColor(1.0, ui_color(p.tint.1))?)?;
         self.tint.SetBrush(&tint)?;
+
+        if p.liquid && p.sheen.a > 0.0 {
+            let sheen = c.CreateLinearGradientBrush()?;
+            sheen.SetStartPoint(Vector2 { X: 0.0, Y: 0.0 })?;
+            sheen.SetEndPoint(Vector2 { X: 0.0, Y: 1.0 })?;
+            let sh = p.sheen;
+            for (at, col) in [(0.0, sh), (0.18, sh.alpha(sh.a * 0.36)), (0.5, sh.alpha(0.0)), (0.86, sh.alpha(0.0)), (1.0, sh.alpha(sh.a * 0.34))] {
+                sheen.ColorStops()?.Append(&c.CreateColorGradientStopWithOffsetAndColor(at, ui_color(col))?)?;
+            }
+            self.sheen.SetBrush(&sheen)?;
+            self.sheen.SetIsVisible(true)?;
+        } else {
+            self.sheen.SetBrush(None::<&CompositionBrush>)?;
+            self.sheen.SetIsVisible(false)?;
+        }
 
         let rim = c.CreateLinearGradientBrush()?;
         rim.SetStartPoint(Vector2 { X: 0.0, Y: 0.0 })?;
         rim.SetEndPoint(Vector2 { X: 0.0, Y: 1.0 })?;
         rim.ColorStops()?.Append(&c.CreateColorGradientStopWithOffsetAndColor(0.0, ui_color(p.rim))?)?;
-        rim.ColorStops()?.Append(&c.CreateColorGradientStopWithOffsetAndColor(1.0, ui_color(p.rim.alpha(p.rim.a * 0.3)))?)?;
-        self.rim.Shapes()?.GetAt(0)?.cast::<CompositionSpriteShape>()?.SetStrokeBrush(&rim)?;
+        if p.liquid {
+            rim.ColorStops()?.Append(&c.CreateColorGradientStopWithOffsetAndColor(0.5, ui_color(p.rim.alpha(p.rim.a * 0.24)))?)?;
+            rim.ColorStops()?.Append(&c.CreateColorGradientStopWithOffsetAndColor(1.0, ui_color(p.rim.alpha(p.rim.a * 0.62)))?)?;
+        } else {
+            rim.ColorStops()?.Append(&c.CreateColorGradientStopWithOffsetAndColor(1.0, ui_color(p.rim.alpha(p.rim.a * 0.3)))?)?;
+        }
+        let shape: CompositionSpriteShape = self.rim.Shapes()?.GetAt(0)?.cast()?;
+        shape.SetStrokeThickness(if p.liquid { 1.25 } else { 1.0 })?;
+        shape.SetStrokeBrush(&rim)?;
 
         self.shadow.SetBrush(&s.shadow)?;
         let r = s.shadow_reach;
@@ -369,13 +403,20 @@ impl Glass {
         } else {
             self.body.SetClip(None::<&CompositionClip>)?;
             self.backdrop.SetBrush(None::<&CompositionBrush>)?;
+            self.sheen.SetBrush(None::<&CompositionBrush>)?;
             self.styled.set(false);
         }
         self.backdrop.SetIsVisible(visible)?;
         self.tint.SetIsVisible(visible)?;
+        if !visible {
+            self.sheen.SetIsVisible(false)?;
+        }
         self.shadow.SetIsVisible(visible)?;
         self.rim.SetIsVisible(visible)?;
         if let Some(f) = &*self.frost.borrow() {
+            if !visible {
+                f.SetBrush(None::<&CompositionBrush>)?;
+            }
             f.SetIsVisible(visible && self.live.get())?;
         }
         Ok(())
