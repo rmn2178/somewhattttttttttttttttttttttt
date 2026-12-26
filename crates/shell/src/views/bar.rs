@@ -61,7 +61,11 @@ pub fn size(st: &State, sh: &Shared, ctx: Ctx, i: Island) -> (f32, f32) {
     (f.x.ceil(), h)
 }
 pub fn apps_pad(st: &State) -> f32 {
-    if st.cfg.bar.continuous && st.cfg.bar.magnify { 10.0 } else { 5.0 }
+    if st.cfg.bar.continuous && st.cfg.bar.magnify {
+        10.0
+    } else {
+        5.0
+    }
 }
 pub fn pill_height(st: &State) -> f32 {
     match st.pill() {

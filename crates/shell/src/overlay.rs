@@ -65,7 +65,11 @@ pub fn dock_radius(h: f32) -> f32 {
 }
 
 fn divider_color(p: &smooth_core::color::Palette) -> smooth_core::color::Color {
-    if p.dark { smooth_core::color::Color::WHITE.alpha(0.14) } else { smooth_core::color::Color::BLACK.alpha(0.12) }
+    if p.dark {
+        smooth_core::color::Color::WHITE.alpha(0.14)
+    } else {
+        smooth_core::color::Color::BLACK.alpha(0.12)
+    }
 }
 
 /// One continuous macOS-style glass dock sitting behind all resting bar sections.
@@ -779,7 +783,11 @@ impl Overlay {
             Some(x) => {
                 let left = self.island(Island::Apps).map_or(0.0, |r| r.x);
                 let px = (x - left) * self.scale;
-                if cur < 0.02 { self.lens.snap(px) } else { self.lens.follow(px, motion.lens_track()) }
+                if cur < 0.02 {
+                    self.lens.snap(px)
+                } else {
+                    self.lens.follow(px, motion.lens_track())
+                }
             }
             None => Ok(()),
         }
@@ -1018,7 +1026,7 @@ impl Overlay {
                 }
             }
             soon(d.hide_at);
-            soon(d.glass.tick(now));
+            soon(d.glass.tick(now).ok().flatten());
         }
         for s in self.bar.iter_mut().map(|b| &mut b.1).chain([&mut self.pop, &mut self.sheet, &mut self.menu, &mut self.tip, &mut self.cargo].into_iter().flatten()) {
             soon(s.tick(now));
